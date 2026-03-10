@@ -71,18 +71,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
-// Handle Rename
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'rename') {
-    $oldFile = str_replace(["\x00", '..'], '', basename($_POST['old_file']));
-    $newFile = str_replace(["\x00", '..', '/'], '', $_POST['new_file']);
+// Handle Create Directory
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'create_dir') {
+    $newDirName = str_replace(["\x00", '..', '/'], '', $_POST['dir_name']);
+    if ($newDirName !== '') {
+        $newDirPath = $targetDir . DIRECTORY_SEPARATOR . $newDirName;
+        if (!file_exists($newDirPath)) {
+            mkdir($newDirPath, 0777, true);
+        }
+    }
+    header("Location: ?dir=" . urlencode($reqDir));
+    exit;
+}
 
-    $oldPath = realpath($targetDir . DIRECTORY_SEPARATOR . $oldFile);
-    if ($newFile !== '' && $oldPath && strpos($oldPath, $targetDir) === 0 && is_file($oldPath)) {
-        // Ensure new extension is still valid, if you want to restrict it
-        $newExt = strtolower(pathinfo($newFile, PATHINFO_EXTENSION));
+// Handle Create File
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'create_file') {
+    $newFileName = str_replace(["\x00", '..', '/'], '', $_POST['file_name']);
+    if ($newFileName !== '') {
+        $newExt = strtolower(pathinfo($newFileName, PATHINFO_EXTENSION));
         if (in_array($newExt, $config['allowed_extensions'])) {
-            $newPath = $targetDir . DIRECTORY_SEPARATOR . $newFile;
-            rename($oldPath, $newPath);
+            $newFilePath = $targetDir . DIRECTORY_SEPARATOR . $newFileName;
+            if (!file_exists($newFilePath)) {
+                file_put_contents($newFilePath, '');
+            }
         }
     }
     header("Location: ?dir=" . urlencode($reqDir));
@@ -363,6 +374,10 @@ if ($reqDir !== '') {
 ?>
                 </ol>
             </nav>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-primary" onclick="createDir()"><i class="bi bi-folder-plus"></i> New Folder</button>
+                <button class="btn btn-sm btn-secondary" onclick="createFile()"><i class="bi bi-file-earmark-plus"></i> New File</button>
+            </div>
         </div>
 
         <div class="table-container">
@@ -477,6 +492,54 @@ endforeach; ?>
     <!-- Dropzone JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dropzone/5.9.3/dropzone.min.js"></script>
     <script>
+        function createDir() {
+            let dirName = prompt("Enter new folder name:");
+            if (dirName) {
+                let form = document.createElement('form');
+                form.method = 'POST';
+                form.action = 'admin.php?dir=<?= urlencode($reqDir)?>';
+
+                let actionField = document.createElement('input');
+                actionField.type = 'hidden';
+                actionField.name = 'action';
+                actionField.value = 'create_dir';
+                form.appendChild(actionField);
+
+                let nameField = document.createElement('input');
+                nameField.type = 'hidden';
+                nameField.name = 'dir_name';
+                nameField.value = dirName;
+                form.appendChild(nameField);
+
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        function createFile() {
+            let fileName = prompt("Enter new file name (with extension):");
+            if (fileName) {
+                let form = document.createElement('form');
+                form.method = 'POST';
+                form.action = 'admin.php?dir=<?= urlencode($reqDir)?>';
+
+                let actionField = document.createElement('input');
+                actionField.type = 'hidden';
+                actionField.name = 'action';
+                actionField.value = 'create_file';
+                form.appendChild(actionField);
+
+                let nameField = document.createElement('input');
+                nameField.type = 'hidden';
+                nameField.name = 'file_name';
+                nameField.value = fileName;
+                form.appendChild(nameField);
+
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
         function renameFile(oldName) {
             let newName = prompt("Enter new name for " + oldName + " (including extension):", oldName);
             if (newName && newName !== oldName) {

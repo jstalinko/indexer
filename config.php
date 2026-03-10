@@ -6,7 +6,8 @@ return [
 
 
     'base_dir' => __DIR__ . '/storage',
-    'allowed_extensions' => ['jpg',
+    'allowed_extensions' => [
+        'jpg',
         'jpeg',
         'png',
         'gif',
@@ -24,7 +25,11 @@ return [
         'html',
         'css',
         'js',
-        'txt'
+        'txt',
+        'mov',
+        'avi',
+        'tar',
+        'gz'
     ],
 
     'auth' => [
